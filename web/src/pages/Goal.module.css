@@ -151,6 +151,13 @@
   height: calc(var(--control-height-sm) * 0.6);
 }
 
+/* Fingers need more than 22 px: on touch screens each arrow gets a full-size target. */
+@media (pointer: coarse) {
+  .moves button {
+    height: var(--space-8);
+  }
+}
+
 @media (width < 30rem) {
   .badge,
   .badgeDone {

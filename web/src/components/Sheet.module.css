@@ -72,9 +72,19 @@
   }
 }
 
+/* The panel slides up solid (no fade, so the page never shows through it); the backdrop fades. */
 @keyframes sheet-up {
   from {
-    transform: translateY(var(--space-8));
+    transform: translateY(100%);
+  }
+}
+
+.sheet[open]::backdrop {
+  animation: backdrop-in var(--duration-base) var(--ease-out);
+}
+
+@keyframes backdrop-in {
+  from {
     opacity: 0;
   }
 }
