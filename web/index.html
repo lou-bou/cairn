@@ -23,6 +23,12 @@
         var dark =
           s === 'dark' || (s !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.scheme = dark ? 'dark' : 'light';
+        // The splash plays once per app open, like Nook's and Cahier's: not on every reload.
+        try {
+          if (sessionStorage.getItem('cairn.splash'))
+            document.documentElement.classList.add('no-splash');
+          sessionStorage.setItem('cairn.splash', '1');
+        } catch (e) {}
       })();
     </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />

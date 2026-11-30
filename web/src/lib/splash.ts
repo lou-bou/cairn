@@ -41,6 +41,10 @@ function visibleLogo(): DOMRect | null {
 export async function dismissSplash(isLoading: () => boolean): Promise<void> {
   const splash = document.getElementById('splash');
   if (!splash) return finish();
+  if (getComputedStyle(splash).display === 'none') {
+    splash.remove();
+    return finish();
+  }
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   await sleep(reduced ? 200 : MIN_MS);

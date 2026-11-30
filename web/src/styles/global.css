@@ -132,6 +132,11 @@ a {
   place-items: center;
 }
 
+/* Later loads in the same app session skip it (index.html adds .no-splash). */
+.no-splash .splash {
+  display: none;
+}
+
 .splash-leaving {
   pointer-events: none;
 }
