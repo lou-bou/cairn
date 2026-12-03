@@ -6,6 +6,7 @@ import { Button } from '../components/Button';
 import { Card, CardHeader, EmptyState } from '../components/Card';
 import { ProgressTrail } from '../components/ProgressTrail';
 import { ReconcileBanner } from '../components/Reconcile';
+import { SourcesCard } from '../components/Sources';
 import { TransactionList } from '../components/TransactionList';
 import { useTransactionSheet } from '../components/TransactionSheet';
 import { progressOf } from '../lib/milestones';
@@ -69,6 +70,8 @@ export function DashboardPage() {
           </Button>
         </div>
       </section>
+
+      <SourcesCard />
 
       {goal && progress && (
         <Card aria-label="Goal progress">

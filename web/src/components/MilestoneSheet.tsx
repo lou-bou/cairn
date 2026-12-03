@@ -28,10 +28,11 @@ import styles from './TransactionSheet.module.css';
 /** Amount + currency + (for DZD) rate, shared by the milestone and goal forms. */
 export function useMoneyInput(
   initial?: { amount: number; currency: Currency; rate: number } | null,
+  defaultCurrency: Currency = 'EUR',
 ) {
   const { data: settings } = useSettings();
   const defaultRate = settings?.defaultRate ?? 275000;
-  const [currency, setCurrency] = useState<Currency>(initial?.currency ?? 'EUR');
+  const [currency, setCurrency] = useState<Currency>(initial?.currency ?? defaultCurrency);
   const [amount, setAmount] = useState(
     initial ? formatAmountInput(initial.amount, initial.currency) : '',
   );

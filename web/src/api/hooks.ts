@@ -12,10 +12,13 @@ import type {
   ReconciliationInput,
   Settings,
   SettingsInput,
+  SourceBalance,
   SourceId,
   Summary,
   Transaction,
   TransactionInput,
+  Transfer,
+  TransferInput,
 } from '@cairn/shared';
 import { api, qs } from './client';
 import { useToast } from '../components/Toast';
@@ -31,6 +34,8 @@ export const keys = {
   settings: ['cairn', 'settings'] as const,
   reconciliations: ['cairn', 'reconciliations'] as const,
   backup: ['cairn', 'backup'] as const,
+  sources: ['cairn', 'sources'] as const,
+  transfers: ['cairn', 'transfers'] as const,
 };
 
 export interface TransactionFilters {
@@ -93,6 +98,19 @@ export const useReconciliations = () =>
   useQuery({
     queryKey: keys.reconciliations,
     queryFn: () => unwrap(api.get<Data<Reconciliation[]>>('/api/reconciliations')),
+  });
+
+/** What each source (cash, CCP, BNA…) holds, per currency. */
+export const useSources = () =>
+  useQuery({
+    queryKey: keys.sources,
+    queryFn: () => unwrap(api.get<Data<SourceBalance[]>>('/api/sources')),
+  });
+
+export const useTransfers = () =>
+  useQuery({
+    queryKey: keys.transfers,
+    queryFn: () => unwrap(api.get<Data<Transfer[]>>('/api/transfers')),
   });
 
 export const useBackupStatus = () =>
@@ -168,3 +186,12 @@ export const useCreateReconciliation = () =>
   useWrite((v: ReconciliationInput) =>
     api.post<Mutation<Reconciliation>>('/api/reconciliations', v),
   );
+
+export const useCreateTransfer = () =>
+  useWrite((v: TransferInput) => api.post<Mutation<Transfer>>('/api/transfers', v));
+export const useUpdateTransfer = () =>
+  useWrite(({ id, ...v }: TransferInput & { id: string }) =>
+    api.put<Mutation<Transfer>>(`/api/transfers/${id}`, v),
+  );
+export const useDeleteTransfer = () =>
+  useWrite((id: string) => api.del<Mutation<{ id: string }>>(`/api/transfers/${id}`));

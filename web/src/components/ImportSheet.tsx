@@ -15,12 +15,14 @@ const ENTITY_SINGULAR = {
   transactions: 'Entry',
   milestones: 'Milestone',
   reconciliations: 'Count',
+  transfers: 'Transfer',
 } as const;
 const ENTITY_LABEL = {
   goals: 'Goals',
   transactions: 'Entries',
   milestones: 'Milestones',
   reconciliations: 'Counts',
+  transfers: 'Transfers',
 } as const;
 const CHOICES: { value: ConflictChoice; label: string }[] = [
   { value: 'replace', label: 'Replace' },

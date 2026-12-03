@@ -47,6 +47,7 @@
   --color-cat-administrative: #4d64c8;
   --color-cat-luxury: #b8489e;
   --color-cat-living: #d0573a;
+  --color-cat-business: #1f8a86;
 
   /* Charts and progress */
   --chart-grid: #ebe8e2;
@@ -182,6 +183,7 @@
   --color-cat-administrative: #6a7fe6;
   --color-cat-luxury: #d464b8;
   --color-cat-living: #de6a48;
+  --color-cat-business: #3cb3ae;
   --chart-in: #1c7446;
   --chart-out: #d4735d;
   --chart-grid: #26241f;
