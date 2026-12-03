@@ -325,7 +325,7 @@ describe('migration 5', () => {
       "UPDATE goal SET name = 'Mine', achieved_at = '2026-10-01', celebration_seen = 0 WHERE id = 1",
     ).run();
 
-    expect(migrate(db, ctx)).toEqual([5]);
+    expect(migrate(db, ctx)).toEqual([5, 6]);
     expect(db.prepare('SELECT id, name, achieved_at, celebration_seen FROM goals').all()).toEqual([
       { id: FIRST_GOAL_ID, name: 'Mine', achieved_at: '2026-10-01', celebration_seen: 0 },
     ]);

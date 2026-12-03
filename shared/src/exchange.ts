@@ -80,9 +80,40 @@ const reconciliations = z.array(
     appBalanceEur: int,
     differenceEur: int,
     adjustmentTransactionId: z.string().nullable(),
+    // Optional so exports from before per-source counts still import.
+    lines: z
+      .array(
+        z.object({
+          source: z.enum(SOURCE_IDS),
+          currency,
+          countedOriginal: int.nonnegative(),
+          appOriginal: int,
+          differenceOriginal: int,
+          adjustmentTransactionId: z.string().nullable(),
+        }),
+      )
+      .default([]),
     createdAt: z.string(),
   }),
 );
+
+const transfers = z
+  .array(
+    z.object({
+      id: z.string().min(1),
+      date: z.string(),
+      fromSource: z.enum(SOURCE_IDS),
+      toSource: z.enum(SOURCE_IDS),
+      amountOriginal: int.positive(),
+      currency,
+      rate: int.positive(),
+      amountEur: int.nonnegative(),
+      note: z.string().max(500),
+      createdAt: z.string(),
+      updatedAt: z.string(),
+    }),
+  )
+  .default([]);
 
 const v1 = z.object({
   app: z.literal('cairn'),
@@ -93,6 +124,7 @@ const v1 = z.object({
   milestones: z.array(z.object(milestoneFields)),
   transactions,
   reconciliations,
+  transfers,
 });
 
 const v2 = z
@@ -115,6 +147,7 @@ const v2 = z
     milestones: z.array(z.object({ ...milestoneFields, goalId: z.string().min(1) })),
     transactions,
     reconciliations,
+    transfers,
   })
   .superRefine((f, ctx) => {
     const ids = new Set(f.goals.map((g) => g.id));
@@ -163,7 +196,8 @@ export const exportFile = z
 export type ExportFile = z.output<typeof v2>;
 
 export type ConflictChoice = 'replace' | 'keepBoth' | 'skip';
-export type ImportEntity = 'goals' | 'transactions' | 'milestones' | 'reconciliations';
+export type ImportEntity =
+  'goals' | 'transactions' | 'milestones' | 'reconciliations' | 'transfers';
 
 export const importInput = z.object({
   file: z.unknown(),

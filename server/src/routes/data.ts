@@ -33,8 +33,10 @@ import {
   toMilestone,
   toReconciliation,
   toTransaction,
+  toTransfer,
   type ReconciliationRow,
   type TransactionRow,
+  type TransferRow,
 } from '../domain/rows.js';
 import { ApiError, parse } from '../errors.js';
 
@@ -75,6 +77,9 @@ export function exportData(db: Db): ExportFile {
         .prepare('SELECT * FROM reconciliations ORDER BY date, created_at, id')
         .all() as ReconciliationRow[]
     ).map(toReconciliation),
+    transfers: (
+      db.prepare('SELECT * FROM transfers ORDER BY date, created_at, id').all() as TransferRow[]
+    ).map(toTransfer),
   };
 }
 
@@ -123,6 +128,7 @@ type Gl = ExportFile['goals'][number];
 type Tx = ExportFile['transactions'][number];
 type Ms = ExportFile['milestones'][number];
 type Rec = ExportFile['reconciliations'][number];
+type Tr = ExportFile['transfers'][number];
 
 const txKey = (t: Tx) =>
   JSON.stringify([
@@ -143,6 +149,11 @@ const msKey = (m: Ms) =>
 const recKey = (r: Rec) =>
   JSON.stringify([r.date, r.countedOriginal, r.currency, r.rate, r.appBalanceEur, r.differenceEur]);
 
+const trKey = (t: Tr) =>
+  JSON.stringify([t.date, t.fromSource, t.toSource, t.amountOriginal, t.currency, t.rate, t.note]);
+
+const describeTr = (t: Tr) =>
+  `${sourceName(t.fromSource)} → ${sourceName(t.toSource)} · ${t.date} · ${formatMoney(t.amountOriginal, t.currency)}`;
 const describeTx = (t: Tx) =>
   `${t.note || t.categoryId} · ${t.date} · ${t.type === 'in' ? '+' : '−'}${formatMoney(t.amountOriginal, t.currency)}`;
 const describeGl = (g: Gl) =>
@@ -193,6 +204,12 @@ function validateFile(db: Db, raw: unknown): ExportFile {
     if (!isIsoDate(t.date))
       throw new ApiError(400, `Entry ${t.id} has an invalid date "${t.date}"`);
   }
+  for (const t of file.transfers) {
+    if (t.fromSource === t.toSource)
+      throw new ApiError(400, `Transfer ${t.id} moves money from a source to itself`);
+    if (!isIsoDate(t.date))
+      throw new ApiError(400, `Transfer ${t.id} has an invalid date "${t.date}"`);
+  }
   return file;
 }
 
@@ -203,12 +220,14 @@ function analyze(db: Db, file: ExportFile) {
     transactions: classify(current.transactions, file.transactions, txKey),
     milestones: classify(current.milestones, file.milestones, msKey),
     reconciliations: classify(current.reconciliations, file.reconciliations, recKey),
+    transfers: classify(current.transfers, file.transfers, trKey),
   };
   const describe = {
     goals: describeGl,
     transactions: describeTx,
     milestones: describeMs,
     reconciliations: describeRec,
+    transfers: describeTr,
   } as const;
   const conflicts: ImportConflict[] = (Object.keys(plans) as ImportEntity[]).flatMap((entity) =>
     (plans[entity].conflicts as { existing: never; incoming: never }[]).map((c) => ({
@@ -229,6 +248,7 @@ function analyze(db: Db, file: ExportFile) {
       transactions: count(plans.transactions),
       milestones: count(plans.milestones),
       reconciliations: count(plans.reconciliations),
+      transfers: count(plans.transfers),
     },
     conflicts,
     goalDiffers: current.activeGoalId !== file.activeGoalId,
@@ -457,13 +477,22 @@ export const dataRoutes: FastifyPluginAsync = async (app) => {
           const txExists = db.prepare('SELECT 1 FROM transactions WHERE id = ?').pluck();
           const insertRec = db.prepare(
             `INSERT INTO reconciliations (id, date, counted_original, currency, rate, counted_eur, app_balance_eur,
-             difference_eur, adjustment_transaction_id, created_at)
+             difference_eur, adjustment_transaction_id, lines, created_at)
            VALUES (@id, @date, @countedOriginal, @currency, @rate, @countedEur, @appBalanceEur, @differenceEur,
-             @adj, @createdAt)`,
+             @adj, @lines, @createdAt)`,
           );
           const recParams = (r: Rec, id = r.id) => ({
             ...r,
             id,
+            lines: JSON.stringify(
+              r.lines.map((l) => ({
+                ...l,
+                adjustmentTransactionId:
+                  l.adjustmentTransactionId && txExists.get(l.adjustmentTransactionId)
+                    ? l.adjustmentTransactionId
+                    : null,
+              })),
+            ),
             adj:
               r.adjustmentTransactionId && txExists.get(r.adjustmentTransactionId)
                 ? r.adjustmentTransactionId
@@ -481,6 +510,34 @@ export const dataRoutes: FastifyPluginAsync = async (app) => {
               result.replaced++;
             } else if (c === 'keepBoth') {
               insertRec.run(recParams(r, randomUUID()));
+              result.keptBoth++;
+            } else result.skipped++;
+          }
+
+          // Transfers
+          const insertTr = db.prepare(
+            `INSERT INTO transfers (id, date, from_source, to_source, amount_original, currency, rate, amount_eur,
+             note, created_at, updated_at)
+           VALUES (@id, @date, @fromSource, @toSource, @amountOriginal, @currency, @rate, @amountEur,
+             @note, @createdAt, @updatedAt)`,
+          );
+          const trParams = (t: Tr, id = t.id) => ({
+            ...t,
+            id,
+            amountEur: toEurCents(t.amountOriginal, t.currency, t.rate),
+          });
+          for (const t of plans.transfers.fresh) {
+            insertTr.run(trParams(t));
+            result.added++;
+          }
+          for (const { incoming: t } of plans.transfers.conflicts) {
+            const c = choice(t.id);
+            if (c === 'replace') {
+              db.prepare('DELETE FROM transfers WHERE id = ?').run(t.id);
+              insertTr.run(trParams(t));
+              result.replaced++;
+            } else if (c === 'keepBoth') {
+              insertTr.run(trParams(t, randomUUID()));
               result.keptBoth++;
             } else result.skipped++;
           }

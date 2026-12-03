@@ -13,6 +13,7 @@ import { reconciliationRoutes } from './routes/reconciliations.js';
 import { settingsRoutes } from './routes/settings.js';
 import { summaryRoutes } from './routes/summary.js';
 import { transactionRoutes } from './routes/transactions.js';
+import { transferRoutes } from './routes/transfers.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -41,6 +42,7 @@ export async function buildApp(
     summaryRoutes,
     settingsRoutes,
     reconciliationRoutes,
+    transferRoutes,
     dataRoutes,
   ]) {
     await app.register(routes, { prefix: '/api' });

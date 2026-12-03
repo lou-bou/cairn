@@ -1,6 +1,22 @@
-import { sumMinor, type Goal, type GoalDetail, type Milestone, type Settings } from '@cairn/shared';
+import {
+  sourceBalances,
+  sumMinor,
+  type Goal,
+  type SourceBalance,
+  type Transfer,
+  type GoalDetail,
+  type Milestone,
+  type Settings,
+} from '@cairn/shared';
 import type { Db } from '../db/index.js';
-import { toGoal, toMilestone, type GoalRow, type MilestoneRow } from './rows.js';
+import {
+  toGoal,
+  toMilestone,
+  toTransfer,
+  type GoalRow,
+  type MilestoneRow,
+  type TransferRow,
+} from './rows.js';
 
 export function balanceEur(db: Db): number {
   return db
@@ -119,4 +135,38 @@ export function saveSettings(db: Db, patch: Partial<Settings>): void {
 
 export function defaultRate(db: Db): number {
   return getSettings(db).defaultRate;
+}
+
+export function listTransfers(db: Db): Transfer[] {
+  return (
+    db.prepare('SELECT * FROM transfers ORDER BY date DESC, created_at DESC').all() as TransferRow[]
+  ).map(toTransfer);
+}
+
+/** What each source holds, per currency, from every entry and transfer. */
+export function getSourceBalances(db: Db): SourceBalance[] {
+  const txs = db
+    .prepare(
+      `SELECT type, source, currency, SUM(amount_original) AS amountOriginal
+       FROM transactions GROUP BY type, source, currency`,
+    )
+    .all() as {
+    type: 'in' | 'out';
+    source: string;
+    currency: 'EUR' | 'DZD';
+    amountOriginal: number;
+  }[];
+  const transfers = db
+    .prepare(
+      `SELECT from_source AS fromSource, to_source AS toSource, currency,
+              SUM(amount_original) AS amountOriginal
+       FROM transfers GROUP BY from_source, to_source, currency`,
+    )
+    .all() as {
+    fromSource: string;
+    toSource: string;
+    currency: 'EUR' | 'DZD';
+    amountOriginal: number;
+  }[];
+  return sourceBalances(txs, transfers);
 }

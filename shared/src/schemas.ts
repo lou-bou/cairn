@@ -112,19 +112,61 @@ export const settingsInput = z
   });
 export type SettingsInput = z.input<typeof settingsInput>;
 
-export const reconciliationInput = z.object({
+const countedMinor = z
+  .number('Counted amount is required')
+  .int('Amount must be in minor units')
+  .min(0, 'Amount cannot be negative')
+  .max(MAX_MINOR, 'Amount is too large');
+
+/** A count of the total only, as phones from before per-source counts send it. */
+export const totalCountInput = z.object({
   date: isoDate.optional(),
-  countedOriginal: z
-    .number('Counted amount is required')
-    .int('Amount must be in minor units')
-    .min(0, 'Amount cannot be negative')
-    .max(MAX_MINOR, 'Amount is too large'),
+  countedOriginal: countedMinor,
   currency,
   rate: rate.optional(),
   /** When present and the counts differ, an adjustment transaction is created in this category. */
   adjustment: z.object({ categoryId: z.string().min(1, 'Choose a category') }).optional(),
 });
+
+/** A count source by source. Sources left out are not counted and not changed. */
+export const sourceCountInput = z.object({
+  date: isoDate.optional(),
+  counts: z
+    .array(z.object({ source: z.enum(SOURCE_IDS), currency, countedOriginal: countedMinor }))
+    .min(1, 'Enter at least one amount')
+    .refine(
+      (cs) => new Set(cs.map((c) => `${c.source}:${c.currency}`)).size === cs.length,
+      'Each source and currency is counted once',
+    ),
+  /** Rate for the EUR value of DZD adjustments; the default rate when left out. */
+  rate: rate.optional(),
+  /** When present, each source that differs gets an adjustment in the matching category. */
+  adjustment: z
+    .object({
+      inCategoryId: z.string().min(1).optional(),
+      outCategoryId: z.string().min(1).optional(),
+    })
+    .optional(),
+});
+
+export const reconciliationInput = z.union([sourceCountInput, totalCountInput]);
 export type ReconciliationInput = z.input<typeof reconciliationInput>;
+
+export const transferInput = z
+  .object({
+    date: isoDate,
+    fromSource: z.enum(SOURCE_IDS, 'Choose where the money comes from'),
+    toSource: z.enum(SOURCE_IDS, 'Choose where the money goes'),
+    amountOriginal: positiveMinor,
+    currency,
+    rate: rate.optional(),
+    note: note.default(''),
+  })
+  .refine((t) => t.fromSource !== t.toSource, {
+    path: ['toSource'],
+    message: 'Pick a different source',
+  });
+export type TransferInput = z.input<typeof transferInput>;
 
 export const summaryQuery = z.object({
   from: isoDate.optional(),

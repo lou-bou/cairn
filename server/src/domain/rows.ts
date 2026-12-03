@@ -4,8 +4,10 @@ import type {
   GoalMode,
   Milestone,
   Reconciliation,
+  ReconciliationLine,
   SourceId,
   Transaction,
+  Transfer,
   TxType,
 } from '@cairn/shared';
 
@@ -64,8 +66,38 @@ export interface ReconciliationRow {
   app_balance_eur: number;
   difference_eur: number;
   adjustment_transaction_id: string | null;
+  /** JSON array of ReconciliationLine. */
+  lines: string;
   created_at: string;
 }
+
+export interface TransferRow {
+  id: string;
+  date: string;
+  from_source: SourceId;
+  to_source: SourceId;
+  amount_original: number;
+  currency: Currency;
+  rate: number;
+  amount_eur: number;
+  note: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export const toTransfer = (r: TransferRow): Transfer => ({
+  id: r.id,
+  date: r.date,
+  fromSource: r.from_source,
+  toSource: r.to_source,
+  amountOriginal: r.amount_original,
+  currency: r.currency,
+  rate: r.rate,
+  amountEur: r.amount_eur,
+  note: r.note,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
 
 export const toTransaction = (r: TransactionRow): Transaction => ({
   id: r.id,
@@ -131,5 +163,6 @@ export const toReconciliation = (r: ReconciliationRow): Reconciliation => ({
   appBalanceEur: r.app_balance_eur,
   differenceEur: r.difference_eur,
   adjustmentTransactionId: r.adjustment_transaction_id,
+  lines: JSON.parse(r.lines ?? '[]') as ReconciliationLine[],
   createdAt: r.created_at,
 });

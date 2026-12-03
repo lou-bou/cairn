@@ -80,6 +80,32 @@ export interface Settings {
   reconcileSnoozedUntil: string | null;
 }
 
+/** Money moved from one source to another (e.g. cash paid into CCP). Not money in or out. */
+export interface Transfer {
+  id: string;
+  date: string;
+  fromSource: SourceId;
+  toSource: SourceId;
+  amountOriginal: number;
+  currency: Currency;
+  rate: number;
+  amountEur: number;
+  note: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One source and currency in a count: what was counted against what the app had. */
+export interface ReconciliationLine {
+  source: SourceId;
+  currency: Currency;
+  countedOriginal: number;
+  appOriginal: number;
+  /** countedOriginal − appOriginal. */
+  differenceOriginal: number;
+  adjustmentTransactionId: string | null;
+}
+
 export interface Reconciliation {
   id: string;
   date: string;
@@ -90,6 +116,8 @@ export interface Reconciliation {
   appBalanceEur: number;
   differenceEur: number;
   adjustmentTransactionId: string | null;
+  /** Per-source counts; empty for a count of the total only (before sources could be counted). */
+  lines: ReconciliationLine[];
   createdAt: string;
 }
 

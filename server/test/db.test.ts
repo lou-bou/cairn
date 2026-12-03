@@ -15,6 +15,7 @@ describe('database', () => {
       { id: 'administrative', type: 'out' },
       { id: 'luxury', type: 'out' },
       { id: 'living', type: 'out' },
+      { id: 'business', type: 'out' },
     ]);
   });
 

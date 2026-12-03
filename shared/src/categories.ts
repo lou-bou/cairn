@@ -9,6 +9,7 @@ export const CATEGORIES = [
   { id: 'administrative', type: 'out', name: 'Administrative', sortOrder: 5 },
   { id: 'luxury', type: 'out', name: 'Luxury', sortOrder: 6 },
   { id: 'living', type: 'out', name: 'Living', sortOrder: 7 },
+  { id: 'business', type: 'out', name: 'Business', sortOrder: 8 },
 ] as const satisfies readonly { id: string; type: TxType; name: string; sortOrder: number }[];
 
 export type CategoryId = (typeof CATEGORIES)[number]['id'];

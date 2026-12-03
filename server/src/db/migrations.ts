@@ -238,4 +238,42 @@ export const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    version: 6,
+    name: 'business category, transfers, per-source counts',
+    up(db) {
+      const business = CATEGORIES.find((c) => c.id === 'business')!;
+      // Categories stay fixed for the app; the migration lifts the lock just long enough to add one.
+      db.exec('DROP TRIGGER categories_no_insert');
+      // A fresh install already has it: migration 2 seeds the whole current list.
+      db.prepare(
+        'INSERT OR IGNORE INTO categories (id, type, name, sort_order) VALUES (?, ?, ?, ?)',
+      ).run(business.id, business.type, business.name, business.sortOrder);
+      db.exec(`
+        CREATE TRIGGER categories_no_insert BEFORE INSERT ON categories
+          BEGIN SELECT RAISE(ABORT, 'Categories are fixed'); END;
+      `);
+
+      const list = SOURCE_IDS.map((s) => `'${s}'`).join(', ');
+      db.exec(`
+        CREATE TABLE transfers (
+          id               TEXT PRIMARY KEY,
+          date             TEXT NOT NULL,
+          from_source      TEXT NOT NULL CHECK (from_source IN (${list})),
+          to_source        TEXT NOT NULL CHECK (to_source IN (${list})),
+          amount_original  INTEGER NOT NULL CHECK (amount_original > 0),
+          currency         TEXT NOT NULL CHECK (currency IN ('EUR', 'DZD')),
+          rate             INTEGER NOT NULL CHECK (rate > 0),
+          amount_eur       INTEGER NOT NULL CHECK (amount_eur >= 0),
+          note             TEXT NOT NULL DEFAULT '',
+          created_at       TEXT NOT NULL,
+          updated_at       TEXT NOT NULL,
+          CHECK (from_source <> to_source)
+        ) STRICT;
+        CREATE INDEX transfers_date ON transfers (date);
+
+        ALTER TABLE reconciliations ADD COLUMN lines TEXT NOT NULL DEFAULT '[]';
+      `);
+    },
+  },
 ];

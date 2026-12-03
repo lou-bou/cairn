@@ -147,6 +147,7 @@ describe('categories (AC 6)', () => {
       'administrative',
       'luxury',
       'living',
+      'business',
     ]);
   });
 
