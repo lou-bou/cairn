@@ -12,12 +12,14 @@ const _entityLabel = {
   'transactions': 'Entries',
   'milestones': 'Milestones',
   'reconciliations': 'Counts',
+  'transfers': 'Transfers',
 };
 const _entitySingular = {
   'goals': 'Goal',
   'transactions': 'Entry',
   'milestones': 'Milestone',
   'reconciliations': 'Count',
+  'transfers': 'Transfer',
 };
 const _choices = [
   SegOption('replace', 'Replace'),

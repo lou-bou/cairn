@@ -16,6 +16,7 @@ class Snapshot {
     this.goals = const [],
     required this.settings,
     required this.reconciliations,
+    this.transfers = const [],
     required this.backup,
     required this.fetchedAt,
   });
@@ -31,6 +32,9 @@ class Snapshot {
   final List<Goal> goals;
   final Settings settings;
   final List<Reconciliation> reconciliations;
+
+  /// Money moved between sources, newest first.
+  final List<Transfer> transfers;
   final BackupStatus? backup;
   final String fetchedAt;
 
@@ -48,6 +52,7 @@ class Snapshot {
     goals: goals,
     settings: settings ?? this.settings,
     reconciliations: reconciliations ?? this.reconciliations,
+    transfers: transfers,
     backup: backup,
     fetchedAt: fetchedAt,
   );
@@ -60,6 +65,7 @@ class Snapshot {
     'milestones': [for (final m in milestones) m.toJson()],
     'settings': settings.toJson(),
     'reconciliations': [for (final r in reconciliations) r.toJson()],
+    'transfers': [for (final t in transfers) t.toJson()],
     'backup': backup?.toJson(),
     'fetchedAt': fetchedAt,
   };
@@ -77,6 +83,9 @@ class Snapshot {
         settings: Settings.fromJson(m(raw['settings'])),
         reconciliations: [
           for (final r in raw['reconciliations'] as List) Reconciliation.fromJson(m(r)),
+        ],
+        transfers: [
+          for (final t in (raw['transfers'] as List? ?? const [])) Transfer.fromJson(m(t)),
         ],
         backup: raw['backup'] == null ? null : BackupStatus.fromJson(m(raw['backup'])),
         fetchedAt: raw['fetchedAt'] as String? ?? '',
@@ -162,6 +171,7 @@ class CairnData extends Notifier<DataState> {
         api.categories(),
         api.backupStatus().then<BackupStatus?>((b) => b).catchError((_) => null),
         api.goals(),
+        api.transfers(),
       ]);
       if (!ref.mounted) return;
       // A change queued while the fetch was in flight is applied on top by the view, so the
@@ -178,6 +188,7 @@ class CairnData extends Notifier<DataState> {
         goals:
             results[7] as List<Goal>? ??
             [(results[1] as Goal).withMilestones(results[2] as List<Milestone>)],
+        transfers: results[8] as List<Transfer>,
         fetchedAt: DateTime.now().toIso8601String(),
       );
       state = DataState(snapshot: snapshot);
@@ -365,6 +376,14 @@ class CairnData extends Notifier<DataState> {
 
   Future<Notices> createReconciliation(Map<String, dynamic> body) =>
       _online((a) => a.createReconciliation(body));
+
+  Future<Notices> createTransfer(Map<String, dynamic> body) =>
+      _online((a) => a.createTransfer(body));
+
+  Future<Notices> updateTransfer(String id, Map<String, dynamic> body) =>
+      _online((a) => a.updateTransfer(id, body));
+
+  Future<Notices> deleteTransfer(String id) => _online((a) => a.deleteTransfer(id));
 
   Future<void> saveSettings(Map<String, dynamic> patch) async {
     final saved = await _api.saveSettings(patch);

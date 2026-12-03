@@ -66,6 +66,28 @@ class CairnApi {
       Reconciliation.fromJson(_map(r)),
   ];
 
+  /// Money moved between sources, newest first; empty from a server from before transfers.
+  Future<List<Transfer>> transfers() async {
+    try {
+      return [
+        for (final t in (await _c.get('/api/transfers') as Map)['data'] as List)
+          Transfer.fromJson(_map(t)),
+      ];
+    } on ApiException catch (e) {
+      if (e.status == 404) return const [];
+      rethrow;
+    }
+  }
+
+  Future<Notices> createTransfer(Map<String, dynamic> body) async =>
+      _notices(await _c.post('/api/transfers', body: body));
+
+  Future<Notices> updateTransfer(String id, Map<String, dynamic> body) async =>
+      _notices(await _c.put('/api/transfers/$id', body: body));
+
+  Future<Notices> deleteTransfer(String id) async =>
+      _notices(await _c.delete('/api/transfers/$id'));
+
   Future<BackupStatus> backupStatus() async =>
       BackupStatus.fromJson(_map((await _c.get('/api/backup/status') as Map)['data']));
 

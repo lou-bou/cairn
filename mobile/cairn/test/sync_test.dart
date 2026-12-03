@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cairn/data/store.dart';
 import 'package:cairn/data/view.dart';
+import 'package:cairn/domain/dates.dart';
 import 'package:cairn/domain/models.dart';
 import 'package:cairn/domain/money.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,10 +11,13 @@ import 'package:kit/kit.dart';
 
 import 'fake_server.dart';
 
+// Dated this month, so the "this month" totals include them whenever the tests run.
+final _monthStart = startOfMonth(todayIso());
+
 TxInput coffee({int cents = 350, String note = 'Coffee', Currency currency = Currency.eur}) =>
     TxInput(
       type: TxType.moneyOut,
-      date: '2026-11-16',
+      date: todayIso(),
       note: note,
       amountOriginal: cents,
       currency: currency,
@@ -40,8 +44,8 @@ void main() {
   setUp(() {
     dir = Directory.systemTemp.createTempSync('cairn_sync');
     server = FakeCairn()
-      ..seed('2026-11-01', 'in', 100000, note: 'Salary')
-      ..seed('2026-11-03', 'out', 2500, note: 'Lunch');
+      ..seed(_monthStart, 'in', 100000, note: 'Salary')
+      ..seed(_monthStart, 'out', 2500, note: 'Lunch');
     c = containerFor(server, dir);
   });
   tearDown(() {

@@ -5,6 +5,7 @@ import '../domain/dates.dart';
 import '../domain/milestones.dart';
 import '../domain/models.dart';
 import '../domain/money.dart';
+import '../domain/sources.dart';
 import '../domain/summary.dart';
 import 'store.dart';
 
@@ -68,6 +69,17 @@ final transactionsProvider = Provider<List<Tx>>((ref) {
   final server = ref.watch(snapshotProvider.select((s) => s?.transactions)) ?? const <Tx>[];
   return applyPending(server, ref.watch(outboxProvider));
 });
+
+final transfersProvider = Provider<List<Transfer>>(
+  (ref) => ref.watch(snapshotProvider.select((s) => s?.transfers)) ?? const [],
+);
+
+/// What each source holds, per currency, including entries not yet synced.
+final sourceBalancesProvider = Provider<List<SourceBalance>>(
+  (ref) => sourceBalances(ref.watch(transactionsProvider), ref.watch(transfersProvider)),
+);
+
+const sourcesViewPref = 'sourcesView';
 
 final balanceProvider = Provider<int>(
   (ref) => ref.watch(transactionsProvider).fold(0, (sum, t) => sum + t.signedEur),

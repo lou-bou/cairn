@@ -48,6 +48,7 @@ const defaultCategories = [
   Category(id: 'administrative', type: TxType.moneyOut, name: 'Administrative', sortOrder: 5),
   Category(id: 'luxury', type: TxType.moneyOut, name: 'Luxury', sortOrder: 6),
   Category(id: 'living', type: TxType.moneyOut, name: 'Living', sortOrder: 7),
+  Category(id: 'business', type: TxType.moneyOut, name: 'Business', sortOrder: 8),
 ];
 
 /// Where money came from or went out of. Fixed list; ids are stable keys.
@@ -507,6 +508,55 @@ class Reconciliation {
     'countedEur': countedEur,
     'differenceEur': differenceEur,
     'adjustmentTransactionId': adjustmentTransactionId,
+  };
+}
+
+/// Money moved from one source to another (e.g. cash paid into CCP). Not money in or out.
+class Transfer {
+  const Transfer({
+    required this.id,
+    required this.date,
+    required this.fromSource,
+    required this.toSource,
+    required this.amountOriginal,
+    required this.currency,
+    required this.rate,
+    required this.note,
+    this.createdAt = '',
+  });
+
+  final String id;
+  final String date;
+  final String fromSource;
+  final String toSource;
+  final int amountOriginal;
+  final Currency currency;
+  final int rate;
+  final String note;
+  final String createdAt;
+
+  factory Transfer.fromJson(Map<String, dynamic> j) => Transfer(
+    id: j['id'] as String,
+    date: j['date'] as String,
+    fromSource: j['fromSource'] as String,
+    toSource: j['toSource'] as String,
+    amountOriginal: (j['amountOriginal'] as num).toInt(),
+    currency: Currency.parse(j['currency']),
+    rate: (j['rate'] as num).toInt(),
+    note: j['note'] as String? ?? '',
+    createdAt: j['createdAt'] as String? ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'date': date,
+    'fromSource': fromSource,
+    'toSource': toSource,
+    'amountOriginal': amountOriginal,
+    'currency': currency.code,
+    'rate': rate,
+    'note': note,
+    'createdAt': createdAt,
   };
 }
 

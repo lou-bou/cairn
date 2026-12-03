@@ -7,8 +7,11 @@ import '../../data/store.dart';
 import '../../data/view.dart';
 import '../../domain/dates.dart';
 import '../../domain/models.dart';
+import '../../domain/money.dart';
+import '../../domain/sources.dart';
 import '../../domain/reconcile.dart';
 import '../sheets/reconcile_sheet.dart';
+import '../sheets/transfer_sheet.dart';
 import '../sheets/tx_sheet.dart';
 import '../widgets/page.dart';
 import '../widgets/progress_trail.dart';
@@ -26,6 +29,7 @@ class HomePage extends ConsumerWidget {
       children: [
         const ReconcileBanner(),
         const _BalanceCard(),
+        const _SourcesCard(),
         const _GoalCard(),
         KitCard(
           padding: const EdgeInsets.fromLTRB(Space.s4, Space.s4, Space.s4, Space.s2),
@@ -85,7 +89,7 @@ class ReconcileBanner extends ConsumerWidget {
               Space.s2.w,
               Expanded(
                 child: Text(
-                  'Count your money and compare it with the app balance.',
+                  'Count what each source holds and compare it with the app.',
                   style: context.text.bodyMedium!.copyWith(color: t.warningText),
                 ),
               ),
@@ -288,6 +292,138 @@ class _GoalCard extends ConsumerWidget {
                 ],
               ),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// What each source holds: as entered (per currency), or all in EUR or DZD at the default rate.
+class _SourcesCard extends ConsumerWidget {
+  const _SourcesCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final t = context.kit;
+    final balances = ref.watch(sourceBalancesProvider);
+    final transfers = ref.watch(transfersProvider);
+    final rate = ref.watch(rateProvider);
+    final view = ref.watch(prefProvider(sourcesViewPref)) ?? 'entered';
+    final as = switch (view) {
+      'EUR' => Currency.eur,
+      'DZD' => Currency.dzd,
+      _ => null,
+    };
+    final body = context.text.bodyMedium!;
+    final muted = body.copyWith(color: t.textMuted);
+    final value = body.num.copyWith(fontWeight: FontWeight.w600);
+    Color? tone(int v) => v < 0 ? t.negative : null;
+
+    final shown = [
+      for (final s in sources)
+        (name: s.name, list: balances.where((b) => b.source == s.id && b.amount != 0).toList()),
+    ].where((r) => r.list.isNotEmpty).toList();
+
+    Widget line(String label, List<Widget> amounts, {bool strong = false}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Text(label, style: strong ? body.copyWith(fontWeight: FontWeight.w700) : muted),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: amounts),
+        ],
+      ),
+    );
+
+    Widget amount(int v, Currency c) =>
+        Text(formatMoney(v, c), style: value.copyWith(color: tone(v)));
+
+    final total = as == null ? null : sourceTotalIn(balances, as, rate);
+    final converts = as != null && shown.any((r) => r.list.any((b) => b.currency != as));
+
+    return KitCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const CardHeader(title: 'Where it is'),
+          KitSegmented<String>(
+            value: as == null ? 'entered' : view,
+            dense: true,
+            onChanged: (v) => ref.read(prefsProvider.notifier).set(sourcesViewPref, v),
+            options: const [
+              SegOption('entered', 'As entered'),
+              SegOption('EUR', 'EUR'),
+              SegOption('DZD', 'DZD'),
+            ],
+          ),
+          Space.s3.h,
+          if (shown.isEmpty)
+            Text(
+              'Pick a source when you add money in or out, and its balance shows here.',
+              style: muted,
+            )
+          else ...[
+            for (final r in shown)
+              line(r.name, [
+                if (as == null)
+                  for (final b in r.list) amount(b.amount, b.currency)
+                else
+                  amount(sourceTotalIn(r.list, as, rate), as),
+              ]),
+            if (total != null && as != null) ...[
+              Divider(color: t.border),
+              line('Total', [amount(total, as)], strong: true),
+            ],
+          ],
+          if (converts) ...[
+            2.h,
+            Text("At today's rate, €1 = ${formatRate(rate)} DA.", style: context.text.bodySmall),
+          ],
+          Space.s3.h,
+          Row(
+            children: [
+              KitButton(
+                label: 'Move money',
+                icon: LucideIcons.arrowLeftRight,
+                small: true,
+                onPressed: () => openTransferSheet(context),
+              ),
+              Space.s2.w,
+              KitButton(
+                label: 'Count',
+                icon: LucideIcons.scale,
+                small: true,
+                variant: ButtonVariant.ghost,
+                onPressed: () => openReconcileSheet(context),
+              ),
+            ],
+          ),
+          if (transfers.isNotEmpty) ...[
+            Space.s4.h,
+            Text('Recent moves', style: context.text.labelLarge!.copyWith(color: t.textMuted)),
+            for (final tr in transfers.take(4))
+              Pressable(
+                onTap: () => openTransferSheet(context, transfer: tr),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: Space.s2),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${sourceName(tr.fromSource)} → ${sourceName(tr.toSource)}',
+                          style: body.copyWith(fontWeight: FontWeight.w500),
+                        ),
+                      ),
+                      Text(formatDay(tr.date), style: muted),
+                      Space.s3.w,
+                      Text(formatMoney(tr.amountOriginal, tr.currency), style: value),
+                    ],
+                  ),
+                ),
+              ),
           ],
         ],
       ),

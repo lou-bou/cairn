@@ -73,6 +73,12 @@ void main() {
     expect(c.read(connectionProvider)!.baseUrl, 'https://cairn.test');
     expect(find.text('BALANCE'), findsOneWidget);
     expect(find.text('€963.00'), findsWidgets);
+    // Recent sits below the balance, sources and goal cards.
+    await tester.scrollUntilVisible(
+      find.text('Taxi'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Taxi'), findsOneWidget);
     final sent = server.adapter.requests.last.headers;
     expect(sent['CF-Access-Client-Id'], 'id.access');
