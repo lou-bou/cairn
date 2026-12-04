@@ -5,6 +5,7 @@ import { parseRate } from '@cairn/shared';
 import type { Config } from './config.js';
 import { openDb, type Db } from './db/index.js';
 import { errorHandler } from './errors.js';
+import { contentSecurityPolicy, inlineScriptHashes } from './security.js';
 import { categoryRoutes } from './routes/categories.js';
 import { dataRoutes } from './routes/data.js';
 import { goalRoutes } from './routes/goal.js';
@@ -33,6 +34,17 @@ export async function buildApp(
   app.decorate('config', config);
   app.addHook('onClose', async () => db.close());
   app.setErrorHandler(errorHandler);
+
+  // Security headers on every response (2026-12-04): CSP with the hash of index.html's inline bootstrap.
+  const csp = contentSecurityPolicy(inlineScriptHashes(config.webDist));
+  app.addHook('onSend', async (_req, reply, payload) => {
+    reply.header('content-security-policy', csp);
+    reply.header('x-content-type-options', 'nosniff');
+    reply.header('referrer-policy', 'no-referrer');
+    reply.header('x-frame-options', 'DENY');
+    reply.header('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    return payload;
+  });
 
   for (const routes of [
     healthRoutes,

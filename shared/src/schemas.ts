@@ -1,4 +1,7 @@
 import { z } from 'zod';
+
+// No eval-based JIT: Zod would otherwise probe `Function('')`, which the app's CSP (no 'unsafe-eval') reports as a violation.
+z.config({ jitless: true });
 import { CURRENCIES, MAX_MINOR, MAX_RATE_MILLI } from './money.js';
 import { isIsoDate } from './dates.js';
 import { DEFAULT_SOURCE, SOURCE_IDS } from './sources.js';
